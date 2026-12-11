@@ -4,6 +4,56 @@
   
     
     <entry>
+      <title>MineAgent详细开发日志</title>
+      <link href="/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/"/>
+      <url>/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/</url>
+      
+        <content type="html"><![CDATA[<h1 id="待做池"><a href="#待做池" class="headerlink" title="待做池"></a>待做池</h1><ul><li>群聊系统优化：目前仍存在复读情况，已修复，待积累材料验收</li><li>UI优化：UI目前由ai生成，可读性不强，后续我自己手动调整</li><li>自主系统优化：待考察方案，让llm自行判断说话时机（现有方案主要通过抽签实现）</li><li>插件：<ul><li>识图插件：让不能识图的llm能够识图，目前方向为内置一个识图小模型将图片翻译给llm</li><li>生图插件：同上</li><li>语音生成插件：同上</li><li>视频识别插件：同上</li><li>语音识别插件：同上 </li><li>图片编辑插件：同上</li><li>我的世界插件：让agent可以minecraft耍起，待考察方案</li><li>QQ插件：让agent接入QQ，目前方向为接入官方机器人账号</li><li>微信插件：同上</li></ul></li></ul><hr><h1 id="开发日志-2026-12-11起"><a href="#开发日志-2026-12-11起" class="headerlink" title="开发日志(2026&#x2F;12&#x2F;11起)"></a>开发日志(2026&#x2F;12&#x2F;11起)</h1><ul><li>2026&#x2F;12&#x2F;11：<ul><li>修复了复读问题，待验收，刷群聊数据中</li></ul></li></ul><p>更早之前的日志没写</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> 开发日志 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> MineAgent </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
+      <title>MineAgent：把「一群会记住你的 Agent」装进桌面</title>
+      <link href="/2026/12/11/MineAgent-%E6%8A%8A%E4%B8%80%E7%BE%A4%E4%BC%9A%E8%AE%B0%E4%BD%8F%E4%BD%A0%E7%9A%84Agent%E8%A3%85%E8%BF%9B%E6%A1%8C%E9%9D%A2/"/>
+      <url>/2026/12/11/MineAgent-%E6%8A%8A%E4%B8%80%E7%BE%A4%E4%BC%9A%E8%AE%B0%E4%BD%8F%E4%BD%A0%E7%9A%84Agent%E8%A3%85%E8%BF%9B%E6%A1%8C%E9%9D%A2/</url>
+      
+        <content type="html"><![CDATA[<p><strong>本文章由AI生成，如果想看更详细的功能修复日志（我自己写的），可以在同标签下找到</strong></p><p>多数 AI 产品的形态是「一个对话框 + 一个云端模型」。MineAgent 想试试另一种：<strong>Agent 住在你自己的电脑里，有自己的记忆、关系、脾气和社交圈子</strong>，你不在的时候它们也会继续过日子。(当前版本仅支持聊天)</p><p>当前版本 0.4.8，Windows 桌面应用。</p><hr><h2 id="一、它是什么"><a href="#一、它是什么" class="headerlink" title="一、它是什么"></a>一、它是什么</h2><p>一句话：<strong>本地优先的多 Agent 平台</strong>。</p><ul><li>每个 Agent 有独立人格（结构化档案 + 可追加的人格条目）、独立模型配置、独立 API Key；</li><li>记忆是完整的：短期缓冲、增量摘要、按重要度&#x2F;情绪&#x2F;时间衰减的长期记忆、定期固结；</li><li>支持群聊，多个 Agent 在同一群里互相接话，也能在你离开后按自己的节奏继续聊；</li><li>工具与插件可扩展，插件跑在受限沙箱里；</li><li>数据全部落在本机 SQLite 与 JSONL，不依赖云端账号体系。</li></ul><p>不是「套壳聊天」：人格、记忆、关系、群聊调度、插件权限都是自己实现的。</p><hr><h2 id="二、为什么自己做"><a href="#二、为什么自己做" class="headerlink" title="二、为什么自己做"></a>二、为什么自己做</h2><p>用现成的角色扮演产品，通常会卡在三件事上：</p><ol><li><strong>记忆是黑盒</strong>。你永远不知道它记住了什么、忘了什么，也无法干预。</li><li><strong>人格是提示词</strong>。一段 system prompt 决定一切，改一个字人设就飘。</li><li><strong>群聊是假的</strong>。多角色同屏，其实是轮流单独调用，谁也不真的「看到」别人。</li></ol><p>MineAgent 把这三件事拆开做：人格是可编辑的结构化字段，记忆是可见可查可改的表，群聊有真正的轮流调度与冷却机制。</p><hr><h2 id="三、架构：一个桌面壳，两个进程"><a href="#三、架构：一个桌面壳，两个进程" class="headerlink" title="三、架构：一个桌面壳，两个进程"></a>三、架构：一个桌面壳，两个进程</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">Electron（界面 / 托盘 / 自动更新）</span><br><span class="line">   │  HTTP + SSE</span><br><span class="line">   ▼</span><br><span class="line">FastAPI（Python 3.11）</span><br><span class="line">   ├─ loop.py            一轮对话：组装上下文 → 调模型 → 落库</span><br><span class="line">   ├─ runtime/           自主模式：每 3 秒一次 tick，情绪 → 动作打分 → 决策</span><br><span class="line">   ├─ memory/            消息 / 记忆 / 关系 / 群组，全部 SQLite</span><br><span class="line">   ├─ models/            12 家 provider，OpenAI 兼容 + Anthropic 原生双协议</span><br><span class="line">   └─ tools/ + plugins/  内置工具与第三方插件</span><br></pre></td></tr></table></figure><p>前端 React 18 + Vite + TypeScript，后端 FastAPI，桌面壳 Electron，安装包走 NSIS。没有 Redis、没有 Docker、没有向量数据库——单机应用就该是单机应用。</p><hr><h2 id="四、几个我觉得值得说的设计"><a href="#四、几个我觉得值得说的设计" class="headerlink" title="四、几个我觉得值得说的设计"></a>四、几个我觉得值得说的设计</h2><h3 id="1-记忆不是「把历史全塞进去」"><a href="#1-记忆不是「把历史全塞进去」" class="headerlink" title="1. 记忆不是「把历史全塞进去」"></a>1. 记忆不是「把历史全塞进去」</h3><p>一轮对话注入的东西是有分工的：人设、关系、长期记忆、增量摘要、最近若干条原文。摘要按游标推进（<code>covers_until_message_id</code>），不会重复覆盖；长期记忆按 <code>relevance × time × importance × arousal × recall</code> 五因子衰减，低于阈值只标记过期、不删行——你随时能翻回去看。</p><p>记忆还带<strong>来源</strong>：哪段私聊、哪个群、哪几个人在说、发生在哪一天。换到另一个场景时，Agent 知道「这是我在别处听来的」。</p><h3 id="2-群聊是调度问题，不是提示词问题"><a href="#2-群聊是调度问题，不是提示词问题" class="headerlink" title="2. 群聊是调度问题，不是提示词问题"></a>2. 群聊是调度问题，不是提示词问题</h3><p>群里的发言由心跳驱动：每 30 秒扫一遍，先过几道闸（群是否暂停、距上次发言多久、是否已进入散场状态），再交给模型决定「说 &#x2F; 不说 &#x2F; 说什么」。</p><p>踩过的坑很典型：</p><ul><li>一开始每轮必出人，结果群里永远在「都散了、早点歇」之间打转；</li><li>后来加了「无新信息就不说」，但判据把「散场」算成了进展，于是六条连续道别也能一路续下去；</li><li>最后的处理是把<strong>收场定义成独占动作</strong>：只由最后一个说话的人收一次，别人不再跟着收；同时把收尾语从「进展」里剔除，连续散场直接判成循环。</li></ul><p>这类问题写提示词是解不掉的，只能在调度层做。</p><h3 id="3-插件沙箱"><a href="#3-插件沙箱" class="headerlink" title="3. 插件沙箱"></a>3. 插件沙箱</h3><p>插件是第三方代码，所以权限要收紧：Windows 上跑在 AppContainer 里，配 Job Object 做资源限制，带超时、取消和 Worker 回收。插件能做什么、能碰哪些文件，都在注册时声明，不靠自觉。</p><h3 id="4-本地模型是一等公民"><a href="#4-本地模型是一等公民" class="headerlink" title="4. 本地模型是一等公民"></a>4. 本地模型是一等公民</h3><p>除了十几家云端 provider，也接了 Ollama、LM Studio、llama.cpp（llama-server）。本地模型的连接会实际探测，能力（是否支持工具调用、JSON Mode）会动态识别。</p><p>一句实话：<strong>工具调用能不能用，取决于模型本身</strong>。7B 级的模型经常不回 <code>tool_calls</code>，而是直接写一段散文——这时代码会停下来，而不是假装成功。</p><hr><h2 id="五、上手"><a href="#五、上手" class="headerlink" title="五、上手"></a>五、上手</h2><ol><li>下载 Windows 安装包，装完直接启动；</li><li>在设置里填一个 provider 的 Key，或者指向本机 Ollama；</li><li>建一个 Agent：填名字、世界观、背景，或者让它自己去公开资料里查；</li><li>开始聊。聊一段时间后，去记忆面板看看它记住了什么——这部分比聊天本身有意思。</li></ol><p>数据目录默认在用户目录下，备份就是复制那个文件夹；恢复也一样。</p><hr><h2 id="六、还没做好的地方"><a href="#六、还没做好的地方" class="headerlink" title="六、还没做好的地方"></a>六、还没做好的地方</h2><ul><li><strong>本地模型的工具调用不稳定</strong>：能力识别做了，但不同模型差异很大，小模型经常退化成纯文本；</li><li><strong>JSON Mode &#x2F; JSON Schema</strong> 目前主要是底层能力，还没有完整的用户界面；</li><li><strong>llama.cpp 与 LM Studio 的真机验证还不完整</strong>，Ollama 相对稳；</li><li><strong>长程一致性</strong>仍是难点：群聊里连着聊几小时，话题会自然衰减成寒暄——这是下一步要处理的问题。</li></ul><hr><h2 id="七、最后"><a href="#七、最后" class="headerlink" title="七、最后"></a>七、最后</h2><p>MineAgent 不是一个「更聪明的聊天框」，它更像一个<strong>本地的小社会</strong>：几个角色、各自的关系网、一套会遗忘的记忆，和一点点自主性。</p><p>如果你也在做类似的东西，或者只是想看看「Agent 住在自己电脑里」是什么体验，欢迎来聊。</p><blockquote><p>项目地址：<a href="https://github.com/PLUTO-MING-CN/mineagent-releases">github.com&#x2F;PLUTO-MING-CN&#x2F;mineagent-releases</a>版本：0.4.8 ｜ 平台：Windows x64</p></blockquote>]]></content>
+      
+      
+      <categories>
+          
+          <category> 开发日志 </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> MineAgent </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
       <title>大学物理上速成笔记</title>
       <link href="/2026/06/18/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86%E4%B8%8A%E9%80%9F%E6%88%90%E7%AC%94%E8%AE%B0/"/>
       <url>/2026/06/18/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86%E4%B8%8A%E9%80%9F%E6%88%90%E7%AC%94%E8%AE%B0/</url>
@@ -74,9 +124,9 @@
       
         <tags>
             
-            <tag> 计算机系统概论 </tag>
-            
             <tag> 笔记 </tag>
+            
+            <tag> 计算机系统概论 </tag>
             
         </tags>
       
@@ -128,9 +178,9 @@
       
         <tags>
             
-            <tag> 笔记 </tag>
-            
             <tag> 计算机导论 </tag>
+            
+            <tag> 笔记 </tag>
             
         </tags>
       

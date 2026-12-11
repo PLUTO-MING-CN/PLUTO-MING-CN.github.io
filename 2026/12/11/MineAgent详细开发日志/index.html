@@ -1,0 +1,452 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>MineAgent详细开发日志 | 暝の窝</title><meta name="author" content="PLUTO_MING"><meta name="copyright" content="PLUTO_MING"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="ffffff"><meta name="description" content="待做池 群聊系统优化：目前仍存在复读情况，已修复，待积累材料验收 UI优化：UI目前由ai生成，可读性不强，后续我自己手动调整 自主系统优化：待考察方案，让llm自行判断说话时机（现有方案主要通过抽签实现） 插件： 识图插件：让不能识图的llm能够识图，目前方向为内置一个识图小模型将图片翻译给llm 生图插件：同上 语音生成插件：同上 视频识别插件：同上 语音识别插件：同上  图片编辑插件：同上">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MineAgent详细开发日志">
+<meta property="og:url" content="https://ming-blog.cc.cd/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/index.html">
+<meta property="og:site_name" content="暝の窝">
+<meta property="og:description" content="待做池 群聊系统优化：目前仍存在复读情况，已修复，待积累材料验收 UI优化：UI目前由ai生成，可读性不强，后续我自己手动调整 自主系统优化：待考察方案，让llm自行判断说话时机（现有方案主要通过抽签实现） 插件： 识图插件：让不能识图的llm能够识图，目前方向为内置一个识图小模型将图片翻译给llm 生图插件：同上 语音生成插件：同上 视频识别插件：同上 语音识别插件：同上  图片编辑插件：同上">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://ming-blog.cc.cd/img/1831236278AE769820E41A9DB4DD4450.jpg">
+<meta property="article:published_time" content="2026-12-11T10:41:00.000Z">
+<meta property="article:modified_time" content="2026-12-11T10:53:04.018Z">
+<meta property="article:author" content="PLUTO_MING">
+<meta property="article:tag" content="MineAgent">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://ming-blog.cc.cd/img/1831236278AE769820E41A9DB4DD4450.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "MineAgent详细开发日志",
+  "url": "https://ming-blog.cc.cd/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/",
+  "image": "https://ming-blog.cc.cd/img/1831236278AE769820E41A9DB4DD4450.jpg",
+  "datePublished": "2026-12-11T10:41:00.000Z",
+  "dateModified": "2026-12-11T10:53:04.018Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "PLUTO_MING",
+      "url": "https://ming-blog.cc.cd"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/4273a4dc24bff43628700f2435e8c5af26095c1d945a6-BBg1pa_fw658.webp"><link rel="canonical" href="https://ming-blog.cc.cd/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.css" media="print" onload="this.media='all'"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const hour = new Date().getHours()
+          const isNight = hour <= 6 || hour >= 18
+          if (theme === undefined) isNight ? activateDarkMode() : activateLightMode()
+          else theme === 'light' ? activateLightMode() : activateDarkMode()
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: {"defaultEncoding":2,"translateDelay":0,"msgToTraditionalChinese":"繁","msgToSimplifiedChinese":"简"},
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: true,
+    post: true
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: {"chs_to_cht":"已切换为繁体中文","cht_to_chs":"已切换为简体中文","day_to_night":"已切换为深色模式","night_to_day":"已切换为浅色模式","bgLight":"#49b1f5","bgDark":"#1f1f1f","position":"top-right"},
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: true,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'MineAgent详细开发日志',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css" media="defer" onload="this.media='all'"><link rel="stylesheet" href="/css/universe.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/l-lin/font-awesome-animation/dist/font-awesome-animation.min.css"  media="defer" onload="this.media='all'"><link rel="stylesheet" href="/css/progress_bar.css" media="defer" onload="this.media='all'"><!-- hexo injector head_end start --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-butterfly-categories-card@1.0.0/lib/categorybar.css"><link rel="stylesheet" href="https://cdn.cbd.int/hexo-butterfly-clock-anzhiyu/lib/clock.min.css" /><link rel="stylesheet" href="https://npm.elemecdn.com/hexo-butterfly-swiper/lib/swiper.min.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://npm.elemecdn.com/hexo-butterfly-swiper/lib/swiperstyle.css" media="print" onload="this.media='all'"><link rel="stylesheet" href="https://npm.elemecdn.com/hexo-butterfly-tag-plugins-plus@latest/lib/assets/font-awesome-animation.min.css" media="defer" onload="this.media='all'"><link rel="stylesheet" href="https://npm.elemecdn.com/hexo-butterfly-tag-plugins-plus@latest/lib/tag_plugins.css" media="defer" onload="this.media='all'"><script src="https://npm.elemecdn.com/hexo-butterfly-tag-plugins-plus@latest/lib/assets/carousel-touch.js"></script><link rel="stylesheet" href="https://npm.elemecdn.com/hexo-butterfly-wowjs/lib/animate.min.css" media="print" onload="this.media='screen'"><!-- hexo injector head_end end --><meta name="generator" content="Hexo 8.1.2"></head><body><div id="loading-box"><div class="loading-left-bg"></div><div class="loading-right-bg"></div><div class="spinner-box"><div class="configure-border-1"><div class="configure-core"></div></div><div class="configure-border-2"><div class="configure-core"></div></div><div class="loading-word">加载中...</div></div></div><script>(()=>{
+  const $loadingBox = document.getElementById('loading-box')
+  const $body = document.body
+  const preloader = {
+    endLoading: () => {
+      if ($loadingBox.classList.contains('loaded')) return
+      $body.style.overflow = ''
+      $loadingBox.classList.add('loaded')
+    },
+    initLoading: () => {
+      $body.style.overflow = 'hidden'
+      $loadingBox.classList.remove('loaded')
+    }
+  }
+
+  preloader.initLoading()
+
+  if (document.readyState === 'complete') {
+    preloader.endLoading()
+  } else {
+    window.addEventListener('load', preloader.endLoading)
+    document.addEventListener('DOMContentLoaded', preloader.endLoading)
+    // Add timeout protection: force end after 7 seconds
+    setTimeout(preloader.endLoading, 7000)
+  }
+
+  if (false) {
+    btf.addGlobalFn('pjaxSend', preloader.initLoading, 'preloader_init')
+    btf.addGlobalFn('pjaxComplete', preloader.endLoading, 'preloader_end')
+  }
+})()</script><div class="bg-animation" id="web_bg" style="background-image: url(/img/bg_main.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/382b2fc4140a4933d25e77aa7187f9e2_4216260462591192094.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">8</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">8</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw icon-shouye"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw icon-guidang"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw icon-biaoqian"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw icon-weibiaoti-"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw icon-yunlianjie"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw icon-aixin"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/1831236278AE769820E41A9DB4DD4450.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">暝の窝</span></a><a class="nav-page-title" href="/"><span class="site-name">MineAgent详细开发日志</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw icon-shouye"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw icon-guidang"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw icon-biaoqian"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw icon-weibiaoti-"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw icon-yunlianjie"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw icon-aixin"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">MineAgent详细开发日志</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-11T10:41:00.000Z" title="发表于 2026-12-11 18:41:00">2026-12-11</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-11T10:53:04.018Z" title="更新于 2026-12-11 18:53:04">2026-12-11</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/">开发日志</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">244</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>1分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><div id="post-outdate-notice" data="{&quot;limitDay&quot;:365,&quot;messagePrev&quot;:&quot;It has been&quot;,&quot;messageNext&quot;:&quot;days since the last update, the content of the article may be outdated.&quot;,&quot;postUpdate&quot;:&quot;2026-12-11 18:53:04&quot;}" hidden></div><h1 id="待做池"><a href="#待做池" class="headerlink" title="待做池"></a>待做池</h1><ul>
+<li>群聊系统优化：目前仍存在复读情况，已修复，待积累材料验收</li>
+<li>UI优化：UI目前由ai生成，可读性不强，后续我自己手动调整</li>
+<li>自主系统优化：待考察方案，让llm自行判断说话时机（现有方案主要通过抽签实现）</li>
+<li>插件：<ul>
+<li>识图插件：让不能识图的llm能够识图，目前方向为内置一个识图小模型将图片翻译给llm</li>
+<li>生图插件：同上</li>
+<li>语音生成插件：同上</li>
+<li>视频识别插件：同上</li>
+<li>语音识别插件：同上 </li>
+<li>图片编辑插件：同上</li>
+<li>我的世界插件：让agent可以minecraft耍起，待考察方案</li>
+<li>QQ插件：让agent接入QQ，目前方向为接入官方机器人账号</li>
+<li>微信插件：同上</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h1 id="开发日志-2026-12-11起"><a href="#开发日志-2026-12-11起" class="headerlink" title="开发日志(2026&#x2F;12&#x2F;11起)"></a>开发日志(2026&#x2F;12&#x2F;11起)</h1><ul>
+<li>2026&#x2F;12&#x2F;11：<ul>
+<li>修复了复读问题，待验收，刷群聊数据中</li>
+</ul>
+</li>
+</ul>
+<p>更早之前的日志没写</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://ming-blog.cc.cd">PLUTO_MING</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://ming-blog.cc.cd/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/">https://ming-blog.cc.cd/2026/12/11/MineAgent详细开发日志/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://ming-blog.cc.cd" target="_blank">暝の窝</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/MineAgent/">MineAgent</a></div><div class="post-share"><div class="social-share" data-image="/img/1831236278AE769820E41A9DB4DD4450.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/12/11/MineAgent-%E6%8A%8A%E4%B8%80%E7%BE%A4%E4%BC%9A%E8%AE%B0%E4%BD%8F%E4%BD%A0%E7%9A%84Agent%E8%A3%85%E8%BF%9B%E6%A1%8C%E9%9D%A2/" title="MineAgent：把「一群会记住你的 Agent」装进桌面"><img class="cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/127240846_p0_master1200.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">MineAgent：把「一群会记住你的 Agent」装进桌面</div></div><div class="info-2"><div class="info-item-1">本文章由AI生成，如果想看更详细的功能修复日志（我自己写的），可以在同标签下找到 多数 AI 产品的形态是「一个对话框 + 一个云端模型」。MineAgent 想试试另一种：Agent 住在你自己的电脑里，有自己的记忆、关系、脾气和社交圈子，你不在的时候它们也会继续过日子。(当前版本仅支持聊天) 当前版本 0.4.8，Windows 桌面应用。  一、它是什么一句话：本地优先的多 Agent 平台。  每个 Agent 有独立人格（结构化档案 + 可追加的人格条目）、独立模型配置、独立 API Key； 记忆是完整的：短期缓冲、增量摘要、按重要度&#x2F;情绪&#x2F;时间衰减的长期记忆、定期固结； 支持群聊，多个 Agent 在同一群里互相接话，也能在你离开后按自己的节奏继续聊； 工具与插件可扩展，插件跑在受限沙箱里； 数据全部落在本机 SQLite 与 JSONL，不依赖云端账号体系。  不是「套壳聊天」：人格、记忆、关系、群聊调度、插件权限都是自己实现的。  二、为什么自己做用现成的角色扮演产品，通常会卡在三件事上：  记忆是黑盒。你永远不知道它记住了什么、忘了什么，也...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/12/11/MineAgent-%E6%8A%8A%E4%B8%80%E7%BE%A4%E4%BC%9A%E8%AE%B0%E4%BD%8F%E4%BD%A0%E7%9A%84Agent%E8%A3%85%E8%BF%9B%E6%A1%8C%E9%9D%A2/" title="MineAgent：把「一群会记住你的 Agent」装进桌面"><img class="cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/127240846_p0_master1200.jpg" alt="cover"><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-11</div><div class="info-item-2">MineAgent：把「一群会记住你的 Agent」装进桌面</div></div><div class="info-2"><div class="info-item-1">本文章由AI生成，如果想看更详细的功能修复日志（我自己写的），可以在同标签下找到 多数 AI 产品的形态是「一个对话框 + 一个云端模型」。MineAgent 想试试另一种：Agent 住在你自己的电脑里，有自己的记忆、关系、脾气和社交圈子，你不在的时候它们也会继续过日子。(当前版本仅支持聊天) 当前版本 0.4.8，Windows 桌面应用。  一、它是什么一句话：本地优先的多 Agent 平台。  每个 Agent 有独立人格（结构化档案 + 可追加的人格条目）、独立模型配置、独立 API Key； 记忆是完整的：短期缓冲、增量摘要、按重要度&#x2F;情绪&#x2F;时间衰减的长期记忆、定期固结； 支持群聊，多个 Agent 在同一群里互相接话，也能在你离开后按自己的节奏继续聊； 工具与插件可扩展，插件跑在受限沙箱里； 数据全部落在本机 SQLite 与 JSONL，不依赖云端账号体系。  不是「套壳聊天」：人格、记忆、关系、群聊调度、插件权限都是自己实现的。  二、为什么自己做用现成的角色扮演产品，通常会卡在三件事上：  记忆是黑盒。你永远不知道它记住了什么、忘了什么，也...</div></div></div></a></div></div><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/382b2fc4140a4933d25e77aa7187f9e2_4216260462591192094.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">PLUTO_MING</div><div class="author-info-description">我梦见一片焦土，一株破土而生的新蕊，它迎着朝阳绽放，向我低于呢喃</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">8</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">8</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/PLUTO-MING-CN"><i class="fab fa-github"></i><span>前往仓库...</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/PLUTO-MING-CN" target="_blank" title="icon-github"><i class="github" style="color: faa-tada;"></i></a><a class="social-icon" href="mailto:2956638920@qq.com" target="_blank" title="icon-mail"><i class="邮件" style="color: faa-tada;"></i></a><a class="social-icon" href="https://space.bilibili.com/617420800?spm_id_from=333.1007.0.0" target="_blank" title="icon-bilibili"><i class="哔哩哔哩" style="color: faa-tada;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">欢迎来到暝の窝！</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%BE%85%E5%81%9A%E6%B1%A0"><span class="toc-text">待做池</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97-2026-12-11%E8%B5%B7"><span class="toc-text">开发日志(2026&#x2F;12&#x2F;11起)</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/" title="MineAgent详细开发日志"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/1831236278AE769820E41A9DB4DD4450.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="MineAgent详细开发日志"/></a><div class="content"><a class="title" href="/2026/12/11/MineAgent%E8%AF%A6%E7%BB%86%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97/" title="MineAgent详细开发日志">MineAgent详细开发日志</a><time datetime="2026-12-11T10:41:00.000Z" title="发表于 2026-12-11 18:41:00">2026-12-11</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/12/11/MineAgent-%E6%8A%8A%E4%B8%80%E7%BE%A4%E4%BC%9A%E8%AE%B0%E4%BD%8F%E4%BD%A0%E7%9A%84Agent%E8%A3%85%E8%BF%9B%E6%A1%8C%E9%9D%A2/" title="MineAgent：把「一群会记住你的 Agent」装进桌面"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/127240846_p0_master1200.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="MineAgent：把「一群会记住你的 Agent」装进桌面"/></a><div class="content"><a class="title" href="/2026/12/11/MineAgent-%E6%8A%8A%E4%B8%80%E7%BE%A4%E4%BC%9A%E8%AE%B0%E4%BD%8F%E4%BD%A0%E7%9A%84Agent%E8%A3%85%E8%BF%9B%E6%A1%8C%E9%9D%A2/" title="MineAgent：把「一群会记住你的 Agent」装进桌面">MineAgent：把「一群会记住你的 Agent」装进桌面</a><time datetime="2026-12-11T10:35:00.000Z" title="发表于 2026-12-11 18:35:00">2026-12-11</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/06/18/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86%E4%B8%8A%E9%80%9F%E6%88%90%E7%AC%94%E8%AE%B0/" title="大学物理上速成笔记"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/64a7b5c7edf0dda86a5dcdb886026888_5374626617474743167.png" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="大学物理上速成笔记"/></a><div class="content"><a class="title" href="/2026/06/18/%E5%A4%A7%E5%AD%A6%E7%89%A9%E7%90%86%E4%B8%8A%E9%80%9F%E6%88%90%E7%AC%94%E8%AE%B0/" title="大学物理上速成笔记">大学物理上速成笔记</a><time datetime="2026-06-18T07:42:40.000Z" title="发表于 2026-06-18 15:42:40">2026-06-18</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/06/16/%E9%AB%98%E6%95%B0%E4%B8%8B%E9%80%9F%E6%88%90%E7%AC%94%E8%AE%B0/" title="高数下速成笔记"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/202406211707113754.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="高数下速成笔记"/></a><div class="content"><a class="title" href="/2026/06/16/%E9%AB%98%E6%95%B0%E4%B8%8B%E9%80%9F%E6%88%90%E7%AC%94%E8%AE%B0/" title="高数下速成笔记">高数下速成笔记</a><time datetime="2026-06-16T08:40:43.000Z" title="发表于 2026-06-16 16:40:43">2026-06-16</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/03/09/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%B3%BB%E7%BB%9F%E6%A6%82%E8%AE%BA%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="计算机系统概论学习笔记"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/125617439_p0_master1200.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="计算机系统概论学习笔记"/></a><div class="content"><a class="title" href="/2026/03/09/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%B3%BB%E7%BB%9F%E6%A6%82%E8%AE%BA%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="计算机系统概论学习笔记">计算机系统概论学习笔记</a><time datetime="2026-03-09T10:16:07.000Z" title="发表于 2026-03-09 18:16:07">2026-03-09</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2022 - 2026 By PLUTO_MING</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.5</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="translateLink" type="button" title="简繁转换">繁</button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><script src="/js/tw_cn.js?v=5.5.5"></script><script src="https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.min.js" type="module"></script><script src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.3/dist/lazyload.iife.min.js"></script><script src="https://cdn.jsdelivr.net/npm/node-snackbar@0.1.16/dist/snackbar.min.js"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        loader: {
+          load: [
+            // Four font extension packages (optional)
+            //- '[tex]/bbm',
+            //- '[tex]/bboldx',
+            //- '[tex]/dsfont',
+            '[tex]/mhchem'
+          ],
+          paths: {
+            'mathjax-newcm': '[mathjax]/../@mathjax/mathjax-newcm-font',
+
+            //- // Four font extension packages (optional)
+            //- 'mathjax-bbm-extension': '[mathjax]/../@mathjax/mathjax-bbm-font-extension',
+            //- 'mathjax-bboldx-extension': '[mathjax]/../@mathjax/mathjax-bboldx-font-extension',
+            //- 'mathjax-dsfont-extension': '[mathjax]/../@mathjax/mathjax-dsfont-font-extension',
+            'mathjax-mhchem-extension': '[mathjax]/../@mathjax/mathjax-mhchem-font-extension'
+          }
+        },
+        output: {
+          font: 'mathjax-newcm',
+        },
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+          packages: {
+            '[+]': [
+              'mhchem'
+            ]
+          }
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          menuOptions: {
+            settings: {
+              enrich: false  // Turn off Braille and voice narration text automatic generation
+            }
+          },
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@4.1.2/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = null
+
+  const getGiscusTheme = theme => theme === 'dark' ? 'dark' : 'light'
+
+  const createScriptElement = config => {
+    const ele = document.createElement('script')
+    Object.entries(config).forEach(([key, value]) => {
+      ele.setAttribute(key, value)
+    })
+    return ele
+  }
+
+  const loadGiscus = (el = document, key) => {
+    const mappingConfig = isShuoshuo
+      ? { 'data-mapping': 'specific', 'data-term': key }
+      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+
+    const giscusConfig = {
+      src: 'https://giscus.app/client.js',
+      'data-repo': 'PLUTO-MING-CN/PLUTO-MING-CN.github.io',
+      'data-repo-id': 'R_kgDORVWdLA',
+      'data-category-id': 'DIC_kwDORVWdLM4DNNdZ',
+      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
+      'data-reactions-enabled': '1',
+      crossorigin: 'anonymous',
+      async: true,
+      ...option,
+      ...mappingConfig
+    }
+
+    const scriptElement = createScriptElement(giscusConfig)
+
+    el.querySelector('#giscus-wrap').appendChild(scriptElement)
+
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGiscus = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+  }
+
+  const changeGiscusTheme = theme => {
+    const iframe = document.querySelector('#giscus-wrap iframe')
+    if (iframe) {
+      const message = {
+        giscus: {
+          setConfig: {
+            theme: getGiscusTheme(theme)
+          }
+        }
+      }
+      iframe.contentWindow.postMessage(message, 'https://giscus.app')
+    }
+  }
+
+  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+
+  if (isShuoshuo) {
+    'Giscus' === 'Giscus'
+      ? window.shuoshuoComment = { loadComment: loadGiscus }
+      : window.loadOtherComment = loadGiscus
+    return
+  }
+
+  if ('Giscus' === 'Giscus' || !false) {
+    if (false) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
+    else loadGiscus()
+  } else {
+    window.loadOtherComment = loadGiscus
+  }
+})()</script></div><script src="/live2d-widget/dist/autoload.js"></script><script defer src="/js/light.js"></script><canvas id="universe"></canvas><script defer src="/js/universe.js"></script><script async src="//at.alicdn.com/t/c/font_5130046_0zebtzlwtmz.js"></script><script async src="//npm.elemecdn.com/pace-js@1.2.4/pace.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.5.5"></script></div></div><!-- hexo injector body_end start --><script data-pjax>
+    function butterfly_categories_card_injector_config(){
+      var parent_div_git = document.getElementById('recent-posts');
+      var item_html = '<style>li.categoryBar-list-item{width:32.3%;}.categoryBar-list{max-height: 380px;overflow:auto;}.categoryBar-list::-webkit-scrollbar{width:0!important}@media screen and (max-width: 650px){.categoryBar-list{max-height: 320px;}}</style><div class="recent-post-item" style="height:auto;width:100%;padding:0px;"><div id="categoryBar"><ul class="categoryBar-list"><li class="categoryBar-list-item" style="background:url(/img/image2.png);"> <a class="categoryBar-list-link" href="categories/学习笔记/">学习笔记</a><span class="categoryBar-list-count">6</span><span class="categoryBar-list-descr">原神，启动！</span></li><li class="categoryBar-list-item" style="background:url(/img/v2-c70d2c93b540a45062dbd4791ba4de31_1440w.webp);"> <a class="categoryBar-list-link" href="categories/开发日志/">开发日志</a><span class="categoryBar-list-count">2</span><span class="categoryBar-list-descr">艾利欧下的命令罢了</span></li></ul></div></div>';
+      console.log('已挂载butterfly_categories_card')
+      parent_div_git.insertAdjacentHTML("afterbegin",item_html)
+      }
+    if( document.getElementById('recent-posts') && (location.pathname ==='/'|| '/' ==='all')){
+    butterfly_categories_card_injector_config()
+    }
+  </script><script data-pjax>
+  function butterfly_clock_anzhiyu_injector_config(){
+    var parent_div_git = document.getElementsByClassName('sticky_layout')[0];
+    var item_html = '<div class="card-widget card-clock"><div class="card-glass"><div class="card-background"><div class="card-content"><div id="hexo_electric_clock"><img class="entered loading" id="card-clock-loading" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="https://cdn.cbd.int/hexo-butterfly-clock-anzhiyu/lib/loading.gif" style="height: 120px; width: 100%;" data-ll-status="loading"/></div></div></div></div></div>';
+    console.log('已挂载butterfly_clock_anzhiyu')
+    if(parent_div_git) {
+      parent_div_git.insertAdjacentHTML("afterbegin",item_html)
+    }
+  }
+  var elist = 'null'.split(',');
+  var cpage = location.pathname;
+  var epage = '/';
+  var qweather_key = 'b16a1fa0e63c46a4b8f28abfb06ae3fe';
+  var qweather_api_host = 'nj6r6pm8pt.re.qweatherapi.com';
+  var ip_api_key = 'Kq1pRjB3WyDja7rhKcWV9f5QU8';
+  var gaud_map_key = 'e2b04289e870b005374ee030148d64fd&s=rsv3';
+  var baidu_ak_key = 'undefined';
+  var flag = 0;
+  var clock_rectangle = '113.34532,23.15624';
+  var clock_default_rectangle_enable = 'false';
+
+  for (var i=0;i<elist.length;i++){
+    if (cpage.includes(elist[i])){
+      flag++;
+    }
+  }
+
+  if ((epage ==='all')&&(flag == 0)){
+    butterfly_clock_anzhiyu_injector_config();
+  }
+  else if (epage === cpage){
+    butterfly_clock_anzhiyu_injector_config();
+  }
+  </script><script data-pjax src="https://cdn.cbd.int/hexo-butterfly-clock-anzhiyu/lib/clock.min.js"></script><script data-pjax>
+  function butterfly_swiper_injector_config(){
+    var parent_div_git = document.getElementById('recent-posts');
+    var item_html = '<div class="recent-post-item" style="height: auto;width: 100%"><div class="blog-slider swiper-container-fade swiper-container-horizontal" id="swiper_container"><div class="blog-slider__wrp swiper-wrapper" style="transition-duration: 0ms;"><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/12/11/MineAgent-把一群会记住你的Agent装进桌面/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/127240846_p0_master1200.jpg" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-12-11</span><a class="blog-slider__title" href="2026/12/11/MineAgent-把一群会记住你的Agent装进桌面/" alt="">MineAgent：把「一群会记住你的 Agent」装进桌面</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/12/11/MineAgent-把一群会记住你的Agent装进桌面/" alt="">详情   </a></div></div><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/06/18/大学物理上速成笔记/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/64a7b5c7edf0dda86a5dcdb886026888_5374626617474743167.png" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-06-18</span><a class="blog-slider__title" href="2026/06/18/大学物理上速成笔记/" alt="">大学物理上速成笔记</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/06/18/大学物理上速成笔记/" alt="">详情   </a></div></div><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/06/16/高数下速成笔记/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/202406211707113754.jpg" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-06-16</span><a class="blog-slider__title" href="2026/06/16/高数下速成笔记/" alt="">高数下速成笔记</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/06/16/高数下速成笔记/" alt="">详情   </a></div></div><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/02/21/c-学习笔记/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/127240846_p0_master1200.jpg" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-02-21</span><a class="blog-slider__title" href="2026/02/21/c-学习笔记/" alt="">C++学习笔记</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/02/21/c-学习笔记/" alt="">详情   </a></div></div><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/03/09/数字电路学习笔记/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/ad7f8dfe8acb756728203f5a1c8e577d_3810007396013262836.jpg" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-03-09</span><a class="blog-slider__title" href="2026/03/09/数字电路学习笔记/" alt="">数字电路学习笔记</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/03/09/数字电路学习笔记/" alt="">详情   </a></div></div><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/03/09/计算机系统概论学习笔记/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/125617439_p0_master1200.jpg" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-03-09</span><a class="blog-slider__title" href="2026/03/09/计算机系统概论学习笔记/" alt="">计算机系统概论学习笔记</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/03/09/计算机系统概论学习笔记/" alt="">详情   </a></div></div><div class="blog-slider__item swiper-slide" style="width: 750px; opacity: 1; transform: translate3d(0px, 0px, 0px); transition-duration: 0ms;"><a class="blog-slider__img" href="2026/03/04/深大计算机导论（毛睿）笔记/" alt=""><img width="48" height="48" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/1831236278AE769820E41A9DB4DD4450.jpg" alt="" onerror="this.src=https://unpkg.zhimg.com/akilar-candyassets/image/loading.gif; this.onerror = null;"/></a><div class="blog-slider__content"><span class="blog-slider__code">2026-03-04</span><a class="blog-slider__title" href="2026/03/04/深大计算机导论（毛睿）笔记/" alt="">深大计算机导论（毛睿）速成笔记</a><div class="blog-slider__text">今日份最厉害的东西~</div><a class="blog-slider__button" href="2026/03/04/深大计算机导论（毛睿）笔记/" alt="">详情   </a></div></div></div><div class="blog-slider__pagination swiper-pagination-clickable swiper-pagination-bullets"></div></div></div>';
+    console.log('已挂载butterfly_swiper')
+    parent_div_git.insertAdjacentHTML("afterbegin",item_html)
+    }
+  var elist = 'undefined'.split(',');
+  var cpage = location.pathname;
+  var epage = 'all';
+  var flag = 0;
+
+  for (var i=0;i<elist.length;i++){
+    if (cpage.includes(elist[i])){
+      flag++;
+    }
+  }
+
+  if ((epage ==='all')&&(flag == 0)){
+    butterfly_swiper_injector_config();
+  }
+  else if (epage === cpage){
+    butterfly_swiper_injector_config();
+  }
+  </script><script defer src="https://npm.elemecdn.com/hexo-butterfly-swiper/lib/swiper.min.js"></script><script defer data-pjax src="https://npm.elemecdn.com/hexo-butterfly-swiper/lib/swiper_init.js"></script><script async src="//at.alicdn.com/t/font_2032782_8d5kxvn09md.js"></script><div class="js-pjax"><script async="async">var arr = document.getElementsByClassName('recent-post-item');
+for(var i = 0;i<arr.length;i++){
+    arr[i].classList.add('wow');
+    arr[i].classList.add('animate__zoomIn');
+    arr[i].setAttribute('data-wow-duration', '2s');
+    arr[i].setAttribute('data-wow-delay', '1s');
+    arr[i].setAttribute('data-wow-offset', '100');
+    arr[i].setAttribute('data-wow-iteration', '1');
+  }</script><script async="async">var arr = document.getElementsByClassName('card-widget');
+for(var i = 0;i<arr.length;i++){
+    arr[i].classList.add('wow');
+    arr[i].classList.add('animate__zoomIn');
+    arr[i].setAttribute('data-wow-duration', '');
+    arr[i].setAttribute('data-wow-delay', '');
+    arr[i].setAttribute('data-wow-offset', '');
+    arr[i].setAttribute('data-wow-iteration', '');
+  }</script></div><script defer src="https://npm.elemecdn.com/hexo-butterfly-wowjs/lib/wow.min.js"></script><script defer src="https://npm.elemecdn.com/hexo-butterfly-wowjs/lib/wow_init.js"></script><!-- hexo injector body_end end --></body></html>
